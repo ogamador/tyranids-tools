@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useGamesStore } from '../stores/games'
+import { normalizeHex } from '../lib/colors'
+import { MONSTER_ICONS } from '../lib/icons'
 
 const router = useRouter()
 const games = useGamesStore()
@@ -16,13 +18,11 @@ const props = defineProps<{
 
 /* kolor: normalizacja do HEX (jak wcześniej) */
 const colorHex = ref('#46e3a1')
-function normalizeToHex(c:string){ return c?.startsWith('#') ? c : '#46e3a1' }
-onMounted(()=>{ colorHex.value = normalizeToHex(props.color) })
+onMounted(()=>{ colorHex.value = normalizeHex(props.color) })
 
 /* Ustawienia (klik w IKONĘ) */
 const showEdit = ref(false)
 function toggleEdit(){ showEdit.value = !showEdit.value }
-const icons = ['🐛','🪲','🦠','👾','💀','🔥','⚡','🧠','🦴','🧬']
 function updateColor(e: Event){
   const hex = (e.target as HTMLInputElement).value
   colorHex.value = hex
@@ -53,7 +53,7 @@ function openDetail(){
       <label class="label">Kolor</label>
       <input type="color" :value="colorHex" @input="updateColor" style="width:64px;cursor:pointer;">
       <div class="mt-2 chips">
-        <span v-for="ic in icons" :key="ic" class="chip" style="cursor:pointer;font-size:16px;" @click="updateIcon(ic)">{{ ic }}</span>
+        <span v-for="ic in MONSTER_ICONS" :key="ic" class="chip" style="cursor:pointer;font-size:16px;" @click="updateIcon(ic)">{{ ic }}</span>
       </div>
     </div>
   </div>

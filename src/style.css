@@ -146,3 +146,29 @@ body{
   height:1px; background: linear-gradient(to right, transparent, rgba(255,255,255,.15), transparent);
   margin: 10px 0;
 }
+
+/* ===== Compact badges (stats / weapon specs) ===== */
+.badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.badge {
+  display:flex; align-items:center; gap:6px;
+  background: var(--surface-2); border: var(--border);
+  border-radius: 12px; padding: 6px 8px;
+}
+.badge__icon { font-size: 14px; opacity: .9 }
+.badge__label { font-size: 11px; color: var(--muted); letter-spacing: .4px }
+.badge__value { font: 700 14px/1 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas); }
+
+/* ===== Weapon card grid ===== */
+.weapon-card { display: grid; gap: 10px; }
+.weapon-head { display:flex; justify-content:space-between; align-items:center; }
+.weapon-specs { display:flex; flex-wrap:wrap; gap:8px; }
+
+/* ===== Dense chips mode ===== */
+.chips.dense { gap: 4px; }
+.chips.dense .chip { padding: 3px 8px; font-size: 10.5px; }
+.section-compact .stack { gap: 8px; }
+.section-compact .card { padding: 12px; }
+.section-compact .h2 { margin-bottom: 6px; }
+
+/* Small separators */
+.sep-compact { height:1px; background: rgba(255,255,255,.08); margin: 8px 0; }

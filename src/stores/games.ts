@@ -1,4 +1,6 @@
 import { defineStore } from 'pinia'
+import { MONSTER_ICONS } from '../lib/icons'
+import { paletteColor } from '../lib/colors'
 
 export type Side = 'a' | 'b'
 export type RosterJson = any
@@ -29,16 +31,10 @@ function saveToLS(obj: Record<string, Game>) {
 
 /* --- generatory --- */
 function randomColor() {
-  // ładne, żywe hexy
-  const palette = [
-    '#46e3a1', '#5bd0ff', '#a78bfa', '#f472b6', '#f59e0b',
-    '#34d399', '#60a5fa', '#f87171', '#22d3ee', '#e879f9'
-  ]
-  return palette[Math.floor(Math.random() * palette.length)]
+  return paletteColor(Math.floor(Math.random() * 1000))
 }
 
-const ICONS = ['🐛','🪲','🦠','👾','💀','🔥','⚡','🧠','🦴','🧬','🐸','🦎','🐌','🦋','🐜','🐝','☠️','💥']
-function randomIcon() { return ICONS[Math.floor(Math.random() * ICONS.length)] }
+function randomIcon() { return MONSTER_ICONS[Math.floor(Math.random() * MONSTER_ICONS.length)] }
 
 export const useGamesStore = defineStore('games', {
     state: () => ({ byId: loadFromLS() as Record<string, Game> }),

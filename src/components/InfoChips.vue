@@ -26,13 +26,13 @@ const enhanced = computed<Item[]>(() =>
 )
 
 watch(() => props.items, () => { open.value = null })
-</script>
 
+</script>
 <template>
   <section class="stack">
     <h3 v-if="title" class="h2" :style="{ color: color || 'inherit' }">{{ title }}</h3>
 
-    <div class="chips">
+    <div class="chips dense">
       <template v-for="it in enhanced" :key="it.name">
         <button
           v-if="it.text"
