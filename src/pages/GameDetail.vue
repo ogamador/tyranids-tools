@@ -1,72 +1,86 @@
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useGamesStore } from '../stores/games'
-import type { Side } from '../stores/games'
+import { useGamesStore } from '../stores/games' 
+import UnitCard from '../components/UnitCard.vue'
 
 const route = useRoute()
 const router = useRouter()
 const games = useGamesStore()
 const id = String(route.params.id)
 const game = computed(() => games.byId[id])
+if (!game.value) router.replace({ name: 'games' })
 
-onMounted(() => {
-  if (!game.value) router.replace({ name: 'games' })
-})
+type UnitTile = { name: string; kind: 'unit'|'model' }
 
-async function readJson(file: File) {
-  const text = await file.text()
-  return JSON.parse(text)
+function extractUnits(json: any): UnitTile[] {
+  const out: UnitTile[] = []
+  const selections = json?.roster?.forces?.[0]?.selections || []
+  for (const s of selections) {
+    if (!s?.type || !s?.name) continue
+    if (s.type === 'unit' || s.type === 'model') {
+      out.push({ name: s.name, kind: s.type })
+    }
+  }
+  return out
 }
 
-async function onPick(side: Side, ev: Event) {
-  const input = ev.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  try {
-    const json = await readJson(file)
-    games.setRoster(id, side, json)
-  } catch (e: any) {
-    alert('Nie udało się wczytać JSON: ' + (e?.message || e))
-  } finally {
-    input.value = ''
-  }
+const rosterA = computed(()=> game.value?.rosters.a)
+const rosterB = computed(()=> game.value?.rosters.b)
+const factionA = computed(()=> rosterA.value?.roster?.forces?.[0]?.catalogueName || 'Frakcja A')
+const factionB = computed(()=> rosterB.value?.roster?.forces?.[0]?.catalogueName || 'Frakcja B')
+
+const unitsA = computed(()=> rosterA.value ? extractUnits(rosterA.value) : [])
+const unitsB = computed(()=> rosterB.value ? extractUnits(rosterB.value) : [])
+
+function getMeta(side:'a'|'b', name:string){
+  return game.value?.unitsMeta?.[`${side}_${name}`] || { color:'#888', icon:'❔' }
 }
 </script>
 
 <template>
-  <main class="p-6 max-w-3xl mx-auto" v-if="game">
-    <h1 class="text-2xl font-bold mb-2">{{ game.name }}</h1>
-    <p class="text-xs text-gray-500 mb-6">ID: {{ game.id }} • {{ new Date(game.createdAt).toLocaleString() }}</p>
+  <main v-if="game" class="container stack">
+    <header class="center stack">
+      <h1 class="h1">{{ game.name }}</h1>
+      <p class="muted mono">ID: {{ game.id }}</p>
+    </header>
 
-    <section class="grid md:grid-cols-2 gap-6">
-      <div class="border rounded p-4">
-        <h2 class="font-semibold mb-2">Strona A</h2>
-        <input type="file" accept="application/json" @change="onPick('a', $event)" />
-        <div class="mt-2 text-sm">
-          Status: <span v-if="game.rosters.a">✅ wczytano</span><span v-else>—</span>
+    <section class="grid cols-2">
+      <!-- Frakcja A -->
+      <div class="card">
+        <h2 class="h2 center">{{ factionA }}</h2>
+        <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(220px,1fr));">
+          <UnitCard
+            v-for="u in unitsA"
+            :key="u.name + '_A'"
+            :game-id="id"
+            side="a"
+            :unit-name="u.name"
+            :color="getMeta('a', u.name).color"
+            :icon="getMeta('a', u.name).icon"
+          />
         </div>
-        <details v-if="game.rosters.a" class="mt-2">
-          <summary class="cursor-pointer text-sm">Podgląd JSON (A)</summary>
-          <pre class="text-xs overflow-auto max-h-64 bg-gray-50 p-2 rounded">{{ game.rosters.a }}</pre>
-        </details>
       </div>
 
-      <div class="border rounded p-4">
-        <h2 class="font-semibold mb-2">Strona B</h2>
-        <input type="file" accept="application/json" @change="onPick('b', $event)" />
-        <div class="mt-2 text-sm">
-          Status: <span v-if="game.rosters.b">✅ wczytano</span><span v-else>—</span>
+      <!-- Frakcja B -->
+      <div class="card">
+        <h2 class="h2 center">{{ factionB }}</h2>
+        <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(220px,1fr));">
+          <UnitCard
+            v-for="u in unitsB"
+            :key="u.name + '_B'"
+            :game-id="id"
+            side="b"
+            :unit-name="u.name"
+            :color="getMeta('b', u.name).color"
+            :icon="getMeta('b', u.name).icon"
+          />
         </div>
-        <details v-if="game.rosters.b" class="mt-2">
-          <summary class="cursor-pointer text-sm">Podgląd JSON (B)</summary>
-          <pre class="text-xs overflow-auto max-h-64 bg-gray-50 p-2 rounded">{{ game.rosters.b }}</pre>
-        </details>
       </div>
     </section>
 
-    <div class="mt-6">
-      <router-link class="underline" :to="{ name: 'games' }">← Wróć do listy</router-link>
+    <div class="center mt-6">
+      <router-link class="btn" :to="{ name: 'games' }">← Wróć</router-link>
     </div>
   </main>
 </template>

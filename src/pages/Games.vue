@@ -1,42 +1,104 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useGamesStore } from '../stores/games'
 
+type RosterJson = any
+
 const router = useRouter()
 const games = useGamesStore()
-const name = ref('')
 
-function create() {
-  const id = games.createGame(name.value)
-  name.value = ''
+const fileA = ref<File | null>(null)
+const fileB = ref<File | null>(null)
+const rosterA = ref<RosterJson | null>(null)
+const rosterB = ref<RosterJson | null>(null)
+const manualName = ref('')
+
+function getRosterName(json: any): string {
+  return json?.roster?.name || json?.name || 'Unnamed'
+}
+async function readJson(file: File){ return JSON.parse(await file.text()) }
+
+async function onPickA(e: Event) {
+  const f = (e.target as HTMLInputElement).files?.[0] || null
+  fileA.value = f
+  rosterA.value = f ? await readJson(f) : null
+  if (!manualName.value && rosterA.value) {
+    manualName.value = getRosterName(rosterA.value)
+  } else if (manualName.value && rosterA.value && !manualName.value.includes('VS') && rosterB.value) {
+    manualName.value = `${getRosterName(rosterA.value)} VS ${getRosterName(rosterB.value)}`
+  }
+  ;(e.target as HTMLInputElement).value = ''
+}
+async function onPickB(e: Event) {
+  const f = (e.target as HTMLInputElement).files?.[0] || null
+  fileB.value = f
+  rosterB.value = f ? await readJson(f) : null
+  const aName = rosterA.value ? getRosterName(rosterA.value) : ''
+  const bName = rosterB.value ? getRosterName(rosterB.value) : ''
+  manualName.value = aName && bName ? `${aName} VS ${bName}` : (manualName.value || bName)
+  ;(e.target as HTMLInputElement).value = ''
+}
+const canCreate = computed(() => !!(rosterA.value && rosterB.value))
+function createGame() {
+  const id = games.createGame(manualName.value, { a: rosterA.value!, b: rosterB.value! })
+  fileA.value = fileB.value = null
+  rosterA.value = rosterB.value = null
   router.push({ name: 'game', params: { id } })
 }
 </script>
 
 <template>
-  <main class="p-6 max-w-3xl mx-auto">
-    <h1 class="text-2xl font-bold mb-4">Gry</h1>
+  <main class="container stack">
+    <h1 class="h1">Gry</h1>
 
-    <div class="mb-6 flex gap-2">
-      <input class="border rounded px-3 py-2 flex-1" placeholder="Nazwa gry" v-model="name" />
-      <button class="px-4 py-2 rounded bg-black text-white" @click="create">➕ Utwórz</button>
-    </div>
+    <section class="card stack">
+      <h2 class="h2">Nowa gra</h2>
 
-    <ul class="space-y-2" v-if="games.list.length">
-      <li v-for="g in games.list" :key="g.id" class="border rounded p-3 flex items-center justify-between">
-        <div>
-          <div class="font-medium">{{ g.name }}</div>
-          <div class="text-xs text-gray-500">ID: {{ g.id }} • {{ new Date(g.createdAt).toLocaleString() }}</div>
-          <div class="text-xs">A: {{ g.rosters.a ? '✅' : '—' }} • B: {{ g.rosters.b ? '✅' : '—' }}</div>
+      <div class="grid cols-2">
+        <div class="stack">
+          <label class="label">Plik JSON – Strona A</label>
+          <input class="file" type="file" accept="application/json" @change="onPickA" />
+          <div class="muted mono text-xs">
+            Status: <span v-if="rosterA">✅ {{ getRosterName(rosterA) }}</span><span v-else>—</span>
+          </div>
         </div>
-        <div class="flex gap-2">
-          <button class="px-3 py-1 rounded border" @click="$router.push({ name: 'game', params: { id: g.id } })">Otwórz</button>
-          <button class="px-3 py-1 rounded border text-red-600" @click="games.removeGame(g.id)">Usuń</button>
-        </div>
-      </li>
-    </ul>
 
-    <p v-else class="text-gray-500">Brak gier — utwórz pierwszą.</p>
+        <div class="stack">
+          <label class="label">Plik JSON – Strona B</label>
+          <input class="file" type="file" accept="application/json" @change="onPickB" />
+          <div class="muted mono text-xs">
+            Status: <span v-if="rosterB">✅ {{ getRosterName(rosterB) }}</span><span v-else>—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <label class="label">Nazwa gry (edytowalna)</label>
+        <input class="input" v-model="manualName" placeholder="Nazwa gry" />
+      </div>
+
+      <div>
+        <button class="btn btn--primary" :disabled="!canCreate" @click="createGame">Utwórz grę</button>
+      </div>
+    </section>
+
+    <section class="stack">
+      <h2 class="h2">Istniejące gry</h2>
+      <ul v-if="games.list.length" class="stack">
+        <li v-for="g in games.list" :key="g.id" class="card row" style="justify-content:space-between;">
+          <div class="stack">
+            <div class="h2" style="font-size:16px">{{ g.name }}</div>
+            <div class="muted mono">ID: {{ g.id }} • {{ new Date(g.createdAt).toLocaleString() }}</div>
+            <div class="muted mono">A: {{ g.rosters.a ? '✅' : '—' }} • B: {{ g.rosters.b ? '✅' : '—' }}</div>
+          </div>
+          <div class="row">
+            <button class="btn btn--sm" @click="$router.push({ name: 'game', params: { id: g.id } })">Otwórz</button>
+            <button class="btn btn--sm btn--danger" @click="games.removeGame(g.id)">Usuń</button>
+          </div>
+        </li>
+      </ul>
+      <p v-else class="muted">Brak gier.</p>
+    </section>
   </main>
 </template>
