@@ -14,7 +14,7 @@ export interface Game {
     name: string
     createdAt: string
     rosters: { a?: RosterJson; b?: RosterJson }
-    unitsMeta: Record<string, UnitMeta> // ← bez ?
+    unitsMeta: Record<string, UnitMeta>
 }
 
 const LS_KEY = 'tt_games_v1'

@@ -4,6 +4,7 @@ export type Ability = { name: string; text: string }
 export type Rule = { name: string; text: string }
 
 export type WeaponProfile = {
+  id?: string
   name: string
   kind: 'Melee' | 'Ranged' | 'Weapon'
   Range?: string
@@ -27,10 +28,18 @@ export type UnitStats = {
   OC?: string | null
 }
 
+export type ModelVariant = {
+  name: string
+  count: number
+  stats: UnitStats | null
+  weapons: WeaponProfile[]
+}
+
 export type UnitDetails = {
   stats: UnitStats | null
   weapons: WeaponProfile[]
   rules: Rule[]
   abilities: Ability[]
   keywords: string[]
+  models: ModelVariant[]
 }

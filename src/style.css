@@ -160,8 +160,25 @@ body{
 
 /* ===== Weapon card grid ===== */
 .weapon-card { display: grid; gap: 10px; }
-.weapon-head { display:flex; justify-content:space-between; align-items:center; }
 .weapon-specs { display:flex; flex-wrap:wrap; gap:8px; }
+.weapon-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.weapon-name {
+  flex: 1 1 auto;
+  min-width: 180px; 
+}
+
+.weapon-specs.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
 
 /* ===== Dense chips mode ===== */
 .chips.dense { gap: 4px; }

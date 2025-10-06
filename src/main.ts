@@ -5,6 +5,7 @@ import App from './App.vue'
 import Games from './pages/Games.vue'
 import GameDetail from './pages/GameDetail.vue'
 import UnitDetail from './pages/UnitDetail.vue'
+import WeaponCalc from './pages/WeaponCalc.vue'
 import './style.css'
 
 const router = createRouter({
@@ -13,7 +14,8 @@ const router = createRouter({
     { path: '/', redirect: '/games' },
     { path: '/games', component: Games, name: 'games' },
     { path: '/games/:id', component: GameDetail, name: 'game' },
-    { path: '/games/:id/unit/:side/:unit', component: UnitDetail, name: 'unit' }, // +++ NOWE
+    { path: '/games/:id/unit/:side/:unit', component: UnitDetail, name: 'unit' },
+    { path: '/games/:id/weapon/:side/:unit/:weaponId', component: WeaponCalc, name: 'weapon' }, // +++
   ],
 })
 

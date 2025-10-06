@@ -1,53 +1,62 @@
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue'
+import { reactive, computed } from 'vue'
 
-type Item = { name: string; text?: string }
+export interface Item {
+  name: string
+  text?: string
+}
 
 const props = defineProps<{
+  title: string
   items: Item[]
   color?: string
-  // optional: return description for a given name if text is missing
+  // opcjonalny resolver – gdy item.text jest pusty, tu możesz zwrócić opis (np. z rules)
   resolveText?: (name: string) => string | undefined
-  // optional: nagłówek sekcji (np. 'Weapon Keywords')
-  title?: string
+  // gęstszy układ chipów (używa .chips.dense z Twojego style.css)
+  dense?: boolean
 }>()
 
-const open = ref<string | null>(null)
+const state = reactive({
+  open: null as string | null,
+})
 
-function toggle(name: string) {
-  open.value = open.value === name ? null : name
+function toggle(name: string, hasText: boolean) {
+  if (!hasText) return
+  state.open = state.open === name ? null : name
 }
 
 const enhanced = computed<Item[]>(() =>
   (props.items || []).map(it => ({
     name: it.name,
-    text: it.text ?? props.resolveText?.(it.name),
+    text: typeof it.text === 'string' && it.text.trim().length
+      ? it.text
+      : (props.resolveText?.(it.name) || undefined),
   }))
 )
-
-watch(() => props.items, () => { open.value = null })
-
 </script>
+
 <template>
-  <section class="stack">
-    <h3 v-if="title" class="h2" :style="{ color: color || 'inherit' }">{{ title }}</h3>
+  <div v-if="items && items.length" class="stack" style="gap:8px;">
+    <!-- tytuł + chipy w jednej linii (zawijają się przy braku miejsca) -->
+    <div class="row" style="align-items:center; gap:10px; flex-wrap:wrap;">
+      <span class="mono" :style="{ color: color || 'inherit', fontWeight: '600' }">{{ title }}:</span>
 
-    <div class="chips dense">
-      <template v-for="it in enhanced" :key="it.name">
-        <button
-          v-if="it.text"
-          class="chip"
-          :style="open === it.name ? 'outline: 2px solid '+(color || '#46e3a1') : ''"
-          @click="toggle(it.name)"
-        >{{ it.name }}</button>
-        <span v-else class="chip">{{ it.name }}</span>
-      </template>
-    </div>
-
-    <div v-if="open" class="card mt-2">
-      <div class="mono" style="white-space: pre-wrap;">
-        {{ enhanced.find(i => i.name === open)?.text }}
+      <div class="chips" :class="{ dense }">
+        <template v-for="it in enhanced" :key="it.name">
+          <button v-if="it.text" class="chip" :style="{ borderColor: color || 'currentColor' }"
+            @click="toggle(it.name, true)">
+            {{ it.name }}
+          </button>
+          <span v-else class="chip" :style="{ borderColor: color || 'currentColor' }">{{ it.name }}</span>
+        </template>
       </div>
     </div>
-  </section>
+
+    <!-- panel z opisem pokazujemy tylko gdy coś jest otwarte -->
+    <div v-if="state.open" class="card">
+      <div class="mono" style="white-space:pre-wrap;">
+        {{enhanced.find(i => i.name === state.open)?.text}}
+      </div>
+    </div>
+  </div>
 </template>
